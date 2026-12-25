@@ -31,11 +31,13 @@ func TestRequireProxyBlocksEveryUpstreamClient(t *testing.T) {
 			"antigravity inference": newAntigravityHTTPClient(ctx, cfg, auth, 0),
 			"antigravity refresh":   refreshClient,
 		} {
-			req, errRequest := http.NewRequestWithContext(ctx, http.MethodGet, "https://192.0.2.1/", nil)
+			reqCtx, cancelRequest := context.WithTimeout(context.Background(), 300*time.Millisecond)
+			req, errRequest := http.NewRequestWithContext(reqCtx, http.MethodGet, "https://192.0.2.1/", nil)
 			if errRequest != nil {
 				t.Fatal(errRequest)
 			}
 			resp, errDo := client.Do(req)
+			cancelRequest()
 			if errDo == nil {
 				_ = resp.Body.Close()
 			}

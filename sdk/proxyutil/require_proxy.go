@@ -15,16 +15,18 @@ var ErrProxyRequired = errors.New("requests.require-proxy forbids direct connect
 
 var requireProxy atomic.Bool
 
-// SetRequireProxy makes missing and "direct" proxy settings unusable for the whole
-// process. Call it once at startup, before any client is built: transports created
-// earlier keep their own routing.
-func SetRequireProxy(required bool) {
-	requireProxy.Store(required)
-	// Covers clients without an explicit transport and every clone of the default one.
-	if transport, ok := http.DefaultTransport.(*http.Transport); ok && required {
+// Installed at load time so that clients without an explicit transport, and every clone
+// of the default one, consult require-proxy per request no matter when they were built.
+func init() {
+	if transport, ok := http.DefaultTransport.(*http.Transport); ok {
 		transport.Proxy = ProxyFromEnvironment
 	}
 }
+
+// SetRequireProxy makes missing and "direct" proxy settings unusable for the whole
+// process. Call it once at startup: transports already built for an explicit "direct"
+// setting keep connecting directly.
+func SetRequireProxy(required bool) { requireProxy.Store(required) }
 
 // ProxyFromEnvironment is http.ProxyFromEnvironment, except that it fails instead of
 // choosing a direct connection while require-proxy is on. Loopback stays reachable.

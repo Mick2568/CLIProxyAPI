@@ -31,6 +31,7 @@ func getWithTimeout(client *http.Client, url string) error {
 }
 
 func TestRequireProxyBlocksDirectConnections(t *testing.T) {
+	earlyClone := http.DefaultTransport.(*http.Transport).Clone()
 	SetRequireProxy(true)
 	t.Cleanup(func() { SetRequireProxy(false) })
 
@@ -47,6 +48,7 @@ func TestRequireProxyBlocksDirectConnections(t *testing.T) {
 	for name, client := range map[string]*http.Client{
 		"default client": http.DefaultClient,
 		"nil transport":  {},
+		"early clone":    {Transport: earlyClone},
 		"clone":          {Transport: http.DefaultTransport.(*http.Transport).Clone()},
 	} {
 		errGet := getWithTimeout(client, publicURL)

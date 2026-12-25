@@ -663,7 +663,11 @@ func effectiveProxyURL(ctx context.Context, cfg *config.Config, auth *cliproxyau
 
 // blockedProxyTransport fails every request that was meant to use an unusable proxy setting.
 func blockedProxyTransport(proxyURL string) http.RoundTripper {
-	return proxyutil.Blocked{Cause: fmt.Errorf("invalid proxy-url %q", proxyutil.Redact(proxyURL))}
+	cause := fmt.Errorf("invalid proxy-url %q", proxyutil.Redact(proxyURL))
+	if _, errParse := proxyutil.Parse(proxyURL); errParse != nil {
+		cause = fmt.Errorf("%w: %w", cause, errParse)
+	}
+	return proxyutil.Blocked{Cause: cause}
 }
 
 // buildProxyTransport creates an HTTP transport configured for the given proxy URL.
