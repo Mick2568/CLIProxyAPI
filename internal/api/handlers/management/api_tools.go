@@ -958,7 +958,6 @@ func (h *Handler) apiCallTransport(auth *coreauth.Auth, requestProxyURL string) 
 
 var errUnusableProxy = errors.New("no configured proxy-url is usable")
 
-
 type apiKeyConfigEntry interface {
 	GetAPIKey() string
 	GetBaseURL() string

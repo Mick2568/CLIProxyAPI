@@ -426,7 +426,8 @@ func validateGlobalProxy(cfg *config.Config) error {
 	return validateProxySetting(cfg.ProxyURL, cfg.RequireProxy)
 }
 
-func validateProviderRoutes(cfg *config.Config, report *CheckConfigReport) {	if errProxy := validateGlobalProxy(cfg); errProxy != nil {
+func validateProviderRoutes(cfg *config.Config, report *CheckConfigReport) {
+	if errProxy := validateGlobalProxy(cfg); errProxy != nil {
 		report.Errors = append(report.Errors, CheckConfigDiagnostic{
 			Stage:   "routing",
 			Code:    "invalid_proxy_url",
