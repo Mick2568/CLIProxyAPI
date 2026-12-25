@@ -1,4 +1,5 @@
 # Binaries
+/tt
 cli-proxy-api
 *.exe
 

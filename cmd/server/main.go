@@ -96,7 +96,7 @@ func run() (exitStatus int) {
 		discoverFlags.Func("exclude", "Comma-separated interface names to skip", appendCSV(&exclude))
 		_ = discoverFlags.Parse(os.Args[2:])
 		if !*jsonOut {
-			fmt.Fprintf(os.Stderr, "CLIProxyAPI Version: %s, Commit: %s, BuiltAt: %s\n", buildinfo.Version, buildinfo.Commit, buildinfo.BuildDate)
+			fmt.Fprintf(os.Stderr, "TT Version: %s, Commit: %s, BuiltAt: %s\n", buildinfo.Version, buildinfo.Commit, buildinfo.BuildDate)
 		}
 		cfgInclude, cfgExclude := cmd.LoadDiscoveryScanFilters(*configPathFlag)
 		include, exclude = cmd.ResolveDiscoveryInterfaceFilters(include, exclude, cfgInclude, cfgExclude)
@@ -186,7 +186,7 @@ func run() (exitStatus int) {
 	isDiscoverMode := isJSONDiscover || argvEnablesBoolFlagWithSet(flag.CommandLine, os.Args[1:], "discover")
 	isCheckConfigMode := argvEnablesBoolFlagWithSet(flag.CommandLine, os.Args[1:], "check-config")
 	if !isJSONDiscover && !isCheckConfigMode {
-		fmt.Printf("CLIProxyAPI Version: %s, Commit: %s, BuiltAt: %s\n", buildinfo.Version, buildinfo.Commit, buildinfo.BuildDate)
+		fmt.Printf("TT Version: %s, Commit: %s, BuiltAt: %s\n", buildinfo.Version, buildinfo.Commit, buildinfo.BuildDate)
 	}
 
 	flag.CommandLine.Usage = func() {
@@ -640,7 +640,7 @@ func run() (exitStatus int) {
 		return 1
 	}
 
-	log.Infof("CLIProxyAPI Version: %s, Commit: %s, BuiltAt: %s", buildinfo.Version, buildinfo.Commit, buildinfo.BuildDate)
+	log.Infof("TT Version: %s, Commit: %s, BuiltAt: %s", buildinfo.Version, buildinfo.Commit, buildinfo.BuildDate)
 
 	// Set the log level based on the configuration.
 	util.SetLogLevel(cfg)
@@ -1054,7 +1054,7 @@ func registerServerFlags(fs *flag.FlagSet, opts *serverFlagPointers) {
 }
 
 func argvEnablesBoolFlag(args []string, name string) bool {
-	fs := flag.NewFlagSet("cli-proxy-api", flag.ContinueOnError)
+	fs := flag.NewFlagSet("tt", flag.ContinueOnError)
 	registerServerFlags(fs, newDiscardServerFlagPointers())
 	return argvEnablesBoolFlagWithSet(fs, args, name)
 }
