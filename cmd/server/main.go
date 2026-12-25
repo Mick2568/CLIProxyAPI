@@ -616,6 +616,10 @@ func run() (exitStatus int) {
 	if cfg == nil {
 		cfg = &config.Config{}
 	}
+	if errProxy := cmd.ValidateProxySettings(cfg); errProxy != nil {
+		log.Errorf("refusing to start with an invalid proxy setting: %v", errProxy)
+		return 1
+	}
 
 	var configFileExists bool
 	if isCloudDeploy {

@@ -13,7 +13,8 @@ import (
 
 // SetProxy configures the provided HTTP client with proxy settings from the configuration.
 // It supports SOCKS5, HTTP, and HTTPS proxies. The function modifies the client's transport
-// to route requests through the configured proxy server.
+// to route requests through the configured proxy server. A malformed proxy URL blocks
+// every request instead of silently connecting directly.
 func SetProxy(cfg *config.SDKConfig, httpClient *http.Client) *http.Client {
 	if cfg == nil || httpClient == nil {
 		return httpClient
@@ -22,8 +23,8 @@ func SetProxy(cfg *config.SDKConfig, httpClient *http.Client) *http.Client {
 	transport, _, errBuild := proxyutil.BuildHTTPTransport(cfg.ProxyURL)
 	if errBuild != nil {
 		log.Errorf("%v", errBuild)
-	}
-	if transport != nil {
+		httpClient.Transport = proxyutil.Blocked{Cause: errBuild}
+	} else if transport != nil {
 		httpClient.Transport = transport
 	}
 	return httpClient

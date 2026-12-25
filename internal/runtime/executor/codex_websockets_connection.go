@@ -297,6 +297,8 @@ func newProxyAwareWebsocketDialer(ctx context.Context, cfg *config.Config, auth 
 	setting, errParse := proxyutil.Parse(proxyURL)
 	if errParse != nil {
 		log.Errorf("codex websockets executor: %v", errParse)
+		dialer.Proxy = nil
+		dialer.NetDialContext = proxyutil.Blocked{Cause: errParse}.DialContext
 		return dialer
 	}
 
@@ -320,6 +322,8 @@ func newProxyAwareWebsocketDialer(ctx context.Context, cfg *config.Config, auth 
 		socksDialer, errSOCKS5 := proxy.SOCKS5("tcp", setting.URL.Host, proxyAuth, proxy.Direct)
 		if errSOCKS5 != nil {
 			log.Errorf("codex websockets executor: create SOCKS5 dialer failed: %v", errSOCKS5)
+			dialer.Proxy = nil
+			dialer.NetDialContext = proxyutil.Blocked{Cause: errSOCKS5}.DialContext
 			return dialer
 		}
 		dialer.Proxy = nil

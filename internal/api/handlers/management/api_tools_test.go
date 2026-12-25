@@ -152,13 +152,22 @@ func TestAPICallTransportInvalidRequestProxyDoesNotFallBack(t *testing.T) {
 	}
 	auth := &coreauth.Auth{ProxyURL: "http://credential-proxy.example.com:8080"}
 
-	transport := h.apiCallTransport(auth, "bad-value")
-	httpTransport, ok := transport.(*http.Transport)
-	if !ok {
-		t.Fatalf("transport type = %T, want *http.Transport", transport)
-	}
-	if httpTransport.Proxy != nil {
-		t.Fatal("expected invalid request proxy to avoid lower-priority proxy settings")
+	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		t.Error("request reached the upstream directly")
+	}))
+	defer server.Close()
+	invalidGlobal := &Handler{cfg: &config.Config{SDKConfig: sdkconfig.SDKConfig{ProxyURL: "bad-value"}}}
+	for name, transport := range map[string]http.RoundTripper{
+		"request": h.apiCallTransport(auth, "bad-value"),
+		"global":  invalidGlobal.apiCallTransport(nil, ""),
+	} {
+		resp, errGet := (&http.Client{Transport: transport}).Get(server.URL)
+		if errGet == nil {
+			_ = resp.Body.Close()
+			t.Errorf("%s: request succeeded, want blocked", name)
+		} else if !strings.Contains(errGet.Error(), "blocked") {
+			t.Errorf("%s: error = %v, want a blocked error", name, errGet)
+		}
 	}
 }
 

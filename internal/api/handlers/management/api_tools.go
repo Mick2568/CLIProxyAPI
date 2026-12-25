@@ -916,7 +916,7 @@ func (h *Handler) apiCallTransport(auth *coreauth.Auth, requestProxyURL string) 
 		if transport := buildProxyTransport(proxyStr); transport != nil {
 			return transport
 		}
-		return directAPICallTransport()
+		return proxyutil.Blocked{Cause: errUnusableProxy}
 	}
 
 	var proxyCandidates []string
@@ -941,9 +941,14 @@ func (h *Handler) apiCallTransport(auth *coreauth.Auth, requestProxyURL string) 
 			return transport
 		}
 	}
+	if len(proxyCandidates) > 0 {
+		return proxyutil.Blocked{Cause: errUnusableProxy}
+	}
 
 	return directAPICallTransport()
 }
+
+var errUnusableProxy = errors.New("no configured proxy-url is usable")
 
 func directAPICallTransport() http.RoundTripper {
 	transport, ok := http.DefaultTransport.(*http.Transport)
