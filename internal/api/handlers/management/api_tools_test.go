@@ -157,9 +157,11 @@ func TestAPICallTransportInvalidRequestProxyDoesNotFallBack(t *testing.T) {
 	}))
 	defer server.Close()
 	invalidGlobal := &Handler{cfg: &config.Config{SDKConfig: sdkconfig.SDKConfig{ProxyURL: "bad-value"}}}
+	directGlobal := &Handler{cfg: &config.Config{SDKConfig: sdkconfig.SDKConfig{ProxyURL: "direct"}}}
 	for name, transport := range map[string]http.RoundTripper{
 		"request": h.apiCallTransport(auth, "bad-value"),
 		"global":  invalidGlobal.apiCallTransport(nil, ""),
+		"direct":  directGlobal.apiCallTransport(&coreauth.Auth{ProxyURL: "bad-value"}, ""),
 	} {
 		resp, errGet := (&http.Client{Transport: transport}).Get(server.URL)
 		if errGet == nil {

@@ -936,12 +936,20 @@ func (h *Handler) apiCallTransport(auth *coreauth.Auth, requestProxyURL string) 
 		}
 	}
 
+	malformed := false
 	for _, proxyStr := range proxyCandidates {
-		if transport := buildProxyTransport(proxyStr); transport != nil {
+		transport, mode, errBuild := proxyutil.BuildHTTPTransport(proxyStr)
+		if errBuild != nil {
+			log.WithError(errBuild).Debug("build proxy transport failed")
+			malformed = true
+			continue
+		}
+		// A malformed setting may fall back to another proxy, never to a direct connection.
+		if transport != nil && (!malformed || mode == proxyutil.ModeProxy) {
 			return transport
 		}
 	}
-	if len(proxyCandidates) > 0 {
+	if malformed {
 		return proxyutil.Blocked{Cause: errUnusableProxy}
 	}
 

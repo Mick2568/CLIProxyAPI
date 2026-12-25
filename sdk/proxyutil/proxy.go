@@ -108,10 +108,11 @@ func NewDirectTransport() *http.Transport {
 
 // Blocked fails every request and dial with Cause. Callers install it when a
 // configured proxy is unusable, so traffic never falls back to a direct connection.
+// Failures are dial errors: nothing was sent, so callers may safely retry later.
 type Blocked struct{ Cause error }
 
 func (b Blocked) blockedError() error {
-	return fmt.Errorf("proxy is misconfigured, connection blocked: %w", b.Cause)
+	return &net.OpError{Op: "dial", Net: "proxy", Err: fmt.Errorf("proxy is misconfigured, connection blocked: %w", b.Cause)}
 }
 
 // RoundTrip implements http.RoundTripper.
