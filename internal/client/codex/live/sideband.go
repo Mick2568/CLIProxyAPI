@@ -707,7 +707,7 @@ func proxyURLForAuth(cfg *config.Config, selected *auth.Auth) string {
 }
 
 func newSidebandDialer(proxyURL string) *websocket.Dialer {
-	dialer := &websocket.Dialer{Proxy: http.ProxyFromEnvironment}
+	dialer := &websocket.Dialer{Proxy: proxyutil.ProxyFromEnvironment}
 	if strings.TrimSpace(proxyURL) == "" {
 		return dialer
 	}

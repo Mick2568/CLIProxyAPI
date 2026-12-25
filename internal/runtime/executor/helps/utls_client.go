@@ -58,14 +58,12 @@ func (b *closeConnectionBody) Close() error {
 
 func newUtlsRoundTripper(proxyURL string) *utlsRoundTripper {
 	var dialer proxy.Dialer = proxy.Direct
-	if proxyURL != "" {
-		proxyDialer, mode, errBuild := proxyutil.BuildDialer(proxyURL)
-		if errBuild != nil {
-			log.Errorf("utls: failed to configure proxy dialer for %q: %v", proxyutil.Redact(proxyURL), errBuild)
-			dialer = proxyutil.Blocked{Cause: errBuild}
-		} else if mode != proxyutil.ModeInherit && proxyDialer != nil {
-			dialer = proxyDialer
-		}
+	proxyDialer, mode, errBuild := proxyutil.BuildDialer(proxyURL)
+	if errBuild != nil {
+		log.Errorf("utls: failed to configure proxy dialer for %q: %v", proxyutil.Redact(proxyURL), errBuild)
+		dialer = proxyutil.Blocked{Cause: errBuild}
+	} else if mode != proxyutil.ModeInherit && proxyDialer != nil {
+		dialer = proxyDialer
 	}
 	return &utlsRoundTripper{dialer: dialer}
 }
@@ -359,14 +357,12 @@ func newClaudeCodeRoundTripper(proxyURL string) http.RoundTripper {
 // both keep the same proxy semantics.
 func claudeCodeDialer(proxyURL string) proxy.Dialer {
 	var dialer proxy.Dialer = proxy.Direct
-	if proxyURL != "" {
-		proxyDialer, mode, errBuild := proxyutil.BuildDialer(proxyURL)
-		if errBuild != nil {
-			log.Errorf("claude tls: failed to configure proxy dialer for %q: %v", proxyutil.Redact(proxyURL), errBuild)
-			dialer = proxyutil.Blocked{Cause: errBuild}
-		} else if mode != proxyutil.ModeInherit && proxyDialer != nil {
-			dialer = proxyDialer
-		}
+	proxyDialer, mode, errBuild := proxyutil.BuildDialer(proxyURL)
+	if errBuild != nil {
+		log.Errorf("claude tls: failed to configure proxy dialer for %q: %v", proxyutil.Redact(proxyURL), errBuild)
+		dialer = proxyutil.Blocked{Cause: errBuild}
+	} else if mode != proxyutil.ModeInherit && proxyDialer != nil {
+		dialer = proxyDialer
 	}
 	return dialer
 }

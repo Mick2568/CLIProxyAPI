@@ -38,6 +38,7 @@ import (
 	sdkAuth "github.com/router-for-me/CLIProxyAPI/v8/sdk/auth"
 	coreauth "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/auth"
 	sdkpluginstore "github.com/router-for-me/CLIProxyAPI/v8/sdk/pluginstore"
+	"github.com/router-for-me/CLIProxyAPI/v8/sdk/proxyutil"
 	log "github.com/sirupsen/logrus"
 )
 
@@ -616,6 +617,7 @@ func run() (exitStatus int) {
 	if cfg == nil {
 		cfg = &config.Config{}
 	}
+	proxyutil.SetRequireProxy(cfg.RequireProxy)
 	if errProxy := cmd.ValidateProxySettings(cfg); errProxy != nil {
 		log.Errorf("refusing to start with an invalid proxy setting: %v", errProxy)
 		return 1

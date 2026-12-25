@@ -412,7 +412,12 @@ func ValidateProxySettings(cfg *config.Config) error {
 }
 
 func validateProviderRoutes(cfg *config.Config, report *CheckConfigReport) {
-	if errProxy := validateProxySetting(cfg.ProxyURL); errProxy != nil {
+	// Per-credential settings may stay empty: they fall back to requests.proxy-url.
+	errProxy := validateProxySetting(cfg.ProxyURL, cfg.RequireProxy)
+	if cfg.RequireProxy && strings.TrimSpace(cfg.ProxyURL) == "" {
+		errProxy = proxyutil.ErrProxyRequired
+	}
+	if errProxy != nil {
 		report.Errors = append(report.Errors, CheckConfigDiagnostic{
 			Stage:   "routing",
 			Code:    "invalid_proxy_url",
@@ -429,7 +434,7 @@ func validateProviderRoutes(cfg *config.Config, report *CheckConfigReport) {
 				Message: errBase.Error(),
 			})
 		}
-		if errProxy := validateProxySetting(proxyURL); errProxy != nil {
+		if errProxy := validateProxySetting(proxyURL, cfg.RequireProxy); errProxy != nil {
 			report.Errors = append(report.Errors, CheckConfigDiagnostic{
 				Stage:   "routing",
 				Code:    "invalid_proxy_url",
@@ -499,7 +504,7 @@ func validateProviderRoutes(cfg *config.Config, report *CheckConfigReport) {
 			})
 		}
 		for j := range compat.APIKeyEntries {
-			if errProxy := validateProxySetting(compat.APIKeyEntries[j].ProxyURL); errProxy != nil {
+			if errProxy := validateProxySetting(compat.APIKeyEntries[j].ProxyURL, cfg.RequireProxy); errProxy != nil {
 				report.Errors = append(report.Errors, CheckConfigDiagnostic{
 					Stage:   "routing",
 					Code:    "invalid_proxy_url",
@@ -518,10 +523,13 @@ func normalizeCheckRoutingStrategy(raw string) (string, error) {
 	return "", fmt.Errorf("invalid routing.strategy (supported: round-robin, weighted-round-robin, fill-first)")
 }
 
-func validateProxySetting(raw string) error {
+func validateProxySetting(raw string, requireProxy bool) error {
 	setting, errParse := proxyutil.Parse(raw)
 	if errParse != nil {
 		return fmt.Errorf("invalid proxy-url %q: %v", proxyutil.Redact(raw), errParse)
+	}
+	if requireProxy && setting.Mode == proxyutil.ModeDirect {
+		return fmt.Errorf("invalid proxy-url %q: %w", raw, proxyutil.ErrProxyRequired)
 	}
 	if setting.Mode != proxyutil.ModeProxy || setting.URL == nil {
 		return nil

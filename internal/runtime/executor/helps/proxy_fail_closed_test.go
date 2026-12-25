@@ -10,6 +10,7 @@ import (
 
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/config"
 	cliproxyauth "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/auth"
+	"github.com/router-for-me/CLIProxyAPI/v8/sdk/proxyutil"
 	"golang.org/x/net/proxy"
 )
 
@@ -66,6 +67,21 @@ func TestMalformedProxyNeverReachesUpstream(t *testing.T) {
 	}
 	if got := hits.Load(); got != 0 {
 		t.Fatalf("upstream received %d direct requests, want 0", got)
+	}
+}
+
+func TestRequireProxyFingerprintDialersDoNotConnect(t *testing.T) {
+	proxyutil.SetRequireProxy(true)
+	t.Cleanup(func() { proxyutil.SetRequireProxy(false) })
+	for _, proxyURL := range []string{"", "direct"} {
+		for name, dialer := range map[string]proxy.Dialer{
+			"claude": claudeCodeDialer(proxyURL),
+			"chrome": newUtlsRoundTripper(proxyURL).dialer,
+		} {
+			if _, blocked := dialer.(proxyutil.Blocked); !blocked {
+				t.Errorf("%s proxy %q: dialer = %T, want blocked", name, proxyURL, dialer)
+			}
+		}
 	}
 }
 

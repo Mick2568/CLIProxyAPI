@@ -6,7 +6,18 @@ import (
 	"testing"
 
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/config"
+	"github.com/router-for-me/CLIProxyAPI/v8/sdk/proxyutil"
 )
+
+func TestOAuthRequireProxyBlocksMissingProxy(t *testing.T) {
+	proxyutil.SetRequireProxy(true)
+	t.Cleanup(func() { proxyutil.SetRequireProxy(false) })
+	for _, cfg := range []*config.SDKConfig{nil, {}, {ProxyURL: "direct"}} {
+		if dialer := newUtlsRoundTripper(cfg).dialer; dialer != (proxyutil.Blocked{Cause: proxyutil.ErrProxyRequired}) {
+			t.Errorf("config %+v: dialer = %T, want blocked", cfg, dialer)
+		}
+	}
+}
 
 func TestOAuthMalformedProxyDoesNotConnect(t *testing.T) {
 	server := httptest.NewServer(http.NotFoundHandler())
