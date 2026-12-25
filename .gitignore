@@ -13,7 +13,6 @@ conv/*
 temp/*
 refs/*
 plugins/*
-examples/plugin/bin/*
 
 # Storage backends
 pgstore/*
@@ -33,7 +32,6 @@ docs/*
 !docs/codex-persistent.md
 !docs/management-api-v8.md
 !docs/websocket-tunnel.md
-!docs/websocket-tunnel_CN.md
 AGENTS.md
 CLAUDE.md
 GEMINI.md
