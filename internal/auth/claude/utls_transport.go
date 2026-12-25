@@ -197,13 +197,13 @@ func newUtlsRoundTripper(cfg *config.SDKConfig) *utlsRoundTripper {
 	var proxyURL string
 	if cfg != nil {
 		proxyURL = cfg.ProxyURL
-		proxyDialer, mode, errBuild := proxyutil.BuildDialer(cfg.ProxyURL)
-		if errBuild != nil {
-			log.Errorf("failed to configure proxy dialer for %q: %v", proxyutil.Redact(cfg.ProxyURL), errBuild)
-			dialer = proxyutil.Blocked{Cause: errBuild}
-		} else if mode != proxyutil.ModeInherit && proxyDialer != nil {
-			dialer = proxyDialer
-		}
+	}
+	proxyDialer, mode, errBuild := proxyutil.BuildDialer(proxyURL)
+	if errBuild != nil {
+		log.Errorf("failed to configure proxy dialer for %q: %v", proxyutil.Redact(proxyURL), errBuild)
+		dialer = proxyutil.Blocked{Cause: errBuild}
+	} else if mode != proxyutil.ModeInherit && proxyDialer != nil {
+		dialer = proxyDialer
 	}
 
 	roundTripper := &utlsRoundTripper{

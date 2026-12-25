@@ -46,6 +46,11 @@ type SDKConfig struct {
 	// ProxyURL is the URL of an optional proxy server to use for outbound requests.
 	ProxyURL string `yaml:"proxy-url" json:"proxy-url"`
 
+	// RequireProxy blocks every outbound request that would not use a proxy. It is
+	// read once at startup, so a hot reload can neither enable nor disable it. SDK
+	// embedders must call proxyutil.SetRequireProxy themselves.
+	RequireProxy bool `yaml:"require-proxy" json:"require-proxy"`
+
 	// TLSHandshakeTimeoutSeconds bounds upstream TLS handshakes made by the
 	// shared uTLS client, in seconds. It applies to both the Claude Code
 	// Anthropic transport and the Chrome ChatGPT/Codex transport; the

@@ -2120,7 +2120,7 @@ func newAntigravityAICodeProbeTokenClient(proxyURL string) (*http.Client, func()
 				// http.DefaultTransport with a non-*http.Transport RoundTripper, so refresh_token
 				// exchanges never fall back to Transport: nil.
 				transport = &http.Transport{
-					Proxy: http.ProxyFromEnvironment,
+					Proxy: proxyutil.ProxyFromEnvironment,
 					DialContext: (&net.Dialer{
 						Timeout:   30 * time.Second,
 						KeepAlive: 30 * time.Second,

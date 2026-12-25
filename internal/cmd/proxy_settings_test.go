@@ -16,6 +16,21 @@ func TestValidateProxySettings(t *testing.T) {
 		}
 	}
 
+	for proxyURL, wantValid := range map[string]bool{"": false, " ": false, "direct": false, "http://127.0.0.1:7897": true} {
+		cfg := &config.Config{}
+		cfg.RequireProxy = true
+		cfg.ProxyURL = proxyURL
+		if errProxy := ValidateProxySettings(cfg); (errProxy == nil) != wantValid {
+			t.Errorf("require-proxy with proxy %q: error = %v, want valid %v", proxyURL, errProxy, wantValid)
+		}
+	}
+	direct := &config.Config{ClaudeKey: []config.ClaudeKey{{ProxyURL: "direct"}}}
+	direct.RequireProxy = true
+	direct.ProxyURL = "http://127.0.0.1:7897"
+	if errProxy := ValidateProxySettings(direct); errProxy == nil || !strings.Contains(errProxy.Error(), "api-keys.claude[0].proxy-url") {
+		t.Errorf("require-proxy with a direct key: error = %v", errProxy)
+	}
+
 	cfg := &config.Config{ClaudeKey: []config.ClaudeKey{{BaseURL: "not a url", ProxyURL: "ftp://user:hunter2@127.0.0.1:1"}}}
 	cfg.ProxyURL = "127.0.0.1:7897"
 	errProxy := ValidateProxySettings(cfg)

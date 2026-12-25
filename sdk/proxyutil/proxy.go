@@ -49,6 +49,10 @@ func Parse(raw string) (Setting, error) {
 	}
 
 	if isDirectMode(trimmed) {
+		if requireProxy.Load() {
+			setting.Mode = ModeInvalid
+			return setting, ErrProxyRequired
+		}
 		setting.Mode = ModeDirect
 		return setting, nil
 	}
@@ -99,10 +103,14 @@ func cloneDefaultTransport() *http.Transport {
 	return &http.Transport{}
 }
 
-// NewDirectTransport returns a transport that bypasses environment proxies.
+// NewDirectTransport returns a transport that bypasses environment proxies. While
+// require-proxy is on it fails non-loopback requests instead.
 func NewDirectTransport() *http.Transport {
 	clone := cloneDefaultTransport()
 	clone.Proxy = nil
+	if requireProxy.Load() {
+		clone.Proxy = ProxyFromEnvironment
+	}
 	return clone
 }
 
@@ -140,9 +148,18 @@ func socksForwardDialer() *net.Dialer {
 	return &net.Dialer{KeepAlive: 30 * time.Second}
 }
 
+// parseForConnection parses raw and rejects settings that require-proxy forbids.
+func parseForConnection(raw string) (Setting, error) {
+	setting, errParse := Parse(raw)
+	if errParse == nil && setting.Mode == ModeInherit && requireProxy.Load() {
+		return setting, ErrProxyRequired
+	}
+	return setting, errParse
+}
+
 // BuildHTTPTransport constructs an HTTP transport for the provided proxy setting.
 func BuildHTTPTransport(raw string) (*http.Transport, Mode, error) {
-	setting, errParse := Parse(raw)
+	setting, errParse := parseForConnection(raw)
 	if errParse != nil {
 		return nil, setting.Mode, errParse
 	}
@@ -247,7 +264,7 @@ func buildHTTPSProxyDialTLSContext(
 
 // BuildDialer constructs a proxy dialer for settings that operate at the connection layer.
 func BuildDialer(raw string) (proxy.Dialer, Mode, error) {
-	setting, errParse := Parse(raw)
+	setting, errParse := parseForConnection(raw)
 	if errParse != nil {
 		return nil, setting.Mode, errParse
 	}

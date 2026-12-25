@@ -114,6 +114,10 @@ func newMediaRelay(relayConfig config.CodexLiveMediaRelayConfig, limiter *mediaS
 	if errAPI != nil {
 		return nil, errAPI
 	}
+	if proxyutil.ProxyRequired() && len(relayConfig.ICEServers) > 0 {
+		log.Warn("codex live media: ice-servers ignored because requests.require-proxy is on")
+		relayConfig.ICEServers = nil
+	}
 	iceServers := make([]webrtc.ICEServer, 0, len(relayConfig.ICEServers))
 	for _, server := range relayConfig.ICEServers {
 		urls := make([]string, 0, len(server.URLs))
