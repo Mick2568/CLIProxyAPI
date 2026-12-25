@@ -136,7 +136,7 @@ api-keys:
 	}
 
 	outStr := stdout.String()
-	if strings.Contains(outStr, "CLIProxyAPI Version:") {
+	if strings.Contains(outStr, "TT Version:") {
 		t.Fatalf("expected pure JSON stdout without version banner, got:\n%s", outStr)
 	}
 	for _, secret := range []string{"plaintext-preflight-secret", "preflight-real-key", "sk-compat-secret"} {
@@ -272,7 +272,7 @@ func TestCheckConfigInvalidOutputsJSONAndExitsNonZero(t *testing.T) {
 			}
 
 			outStr := stdout.String()
-			if strings.Contains(outStr, "CLIProxyAPI Version:") {
+			if strings.Contains(outStr, "TT Version:") {
 				t.Fatalf("expected pure JSON stdout without version banner, got:\n%s", outStr)
 			}
 
@@ -408,7 +408,7 @@ func TestCheckConfigWithPrecedingBoolFlagSkipsBannerAndPlugins(t *testing.T) {
 		t.Fatalf("expected exit code 0, got err=%v exit=%v\nstdout:\n%s\nstderr:\n%s",
 			errRun, command.ProcessState, stdout.String(), stderr.String())
 	}
-	if strings.Contains(stdout.String(), "CLIProxyAPI Version:") {
+	if strings.Contains(stdout.String(), "TT Version:") {
 		t.Fatalf("expected pure JSON stdout without version banner, got:\n%s", stdout.String())
 	}
 	if strings.Contains(stderr.String(), "dlopen") || strings.Contains(stderr.String(), "preflight probe") {

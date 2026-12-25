@@ -1,4 +1,6 @@
-# CLI Proxy API
+# TT
+
+Personal fork of [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI). The Go module path, the `~/.cli-proxy-api` login directory, and the names sent to upstream providers keep the original name.
 
 > [!WARNING]
 > CLIProxyAPI plans to retire the built-in Management API endpoints under `/v0/management` on **January 1, 2027 at 00:00 UTC**. Please migrate calls to these endpoints to `/v8/management` before then. **Plugin-defined management endpoints and plugin resource paths are unaffected.**
