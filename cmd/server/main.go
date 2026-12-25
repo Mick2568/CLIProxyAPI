@@ -416,6 +416,7 @@ func run() (exitStatus int) {
 		parsed.Home = homeCfg
 		parsed.Port = config.NormalizeHomePort(parsed.Port)
 		parsed.UsageStatisticsEnabled = true
+		proxyutil.SetRequireProxy(parsed.RequireProxy)
 		pluginSyncCfg := *parsed
 		parsed.Plugins.StoreAuth = nil
 		var errHomePlugins error
@@ -459,8 +460,7 @@ func run() (exitStatus int) {
 			log.Errorf("failed to sync plugins from home: %v", errHomePlugins)
 		}
 		if homePluginStatusReady {
-			errReportPlugins := home.ReportPluginStatus(context.Background(), homeClient, homeCfg.NodeID, homePluginSyncReport)
-			if errReportPlugins != nil {
+			if errReportPlugins := home.ReportPluginStatus(context.Background(), homeClient, homeCfg.NodeID, homePluginSyncReport); errReportPlugins != nil {
 				log.Warnf("failed to report home plugin sync status: %v", errReportPlugins)
 			}
 		}
@@ -617,8 +617,7 @@ func run() (exitStatus int) {
 	if cfg == nil {
 		cfg = &config.Config{}
 	}
-	proxyutil.SetRequireProxy(cfg.RequireProxy)
-	if errProxy := cmd.ValidateProxySettings(cfg); errProxy != nil {
+	if errProxy := cmd.ApplyProxySettings(cfg); errProxy != nil {
 		log.Errorf("refusing to start with an invalid proxy setting: %v", errProxy)
 		return 1
 	}
@@ -938,6 +937,8 @@ func loadPluginBootstrapConfig(path string) *config.Config {
 		cfg.NormalizePluginsConfig()
 		return cfg
 	}
+	// Plugins may connect while they load, before the main config is applied.
+	proxyutil.SetRequireProxy(cfg.RequireProxy)
 	return cfg
 }
 

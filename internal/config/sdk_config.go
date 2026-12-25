@@ -47,7 +47,8 @@ type SDKConfig struct {
 	ProxyURL string `yaml:"proxy-url" json:"proxy-url"`
 
 	// RequireProxy blocks every outbound request that would not use a proxy. It is
-	// read once at startup, so a hot reload can neither enable nor disable it.
+	// read once at startup, so a hot reload can neither enable nor disable it. SDK
+	// embedders must call proxyutil.SetRequireProxy themselves.
 	RequireProxy bool `yaml:"require-proxy" json:"require-proxy"`
 
 	// TLSHandshakeTimeoutSeconds bounds upstream TLS handshakes made by the

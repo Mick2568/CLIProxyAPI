@@ -308,7 +308,9 @@ requests:
   proxy-url: ""
   # Block every outbound connection that would not use a proxy. Requires a concrete proxy-url
   # above and rejects "direct"/"none" everywhere. Loopback addresses stay reachable. Plugins
-  # that open their own sockets and external storage backends are not covered.
+  # that open their own sockets, external storage backends and the Home control connection are
+  # not covered. Codex live ice-servers are ignored, and a TUI client for a remote server needs
+  # HTTP_PROXY/HTTPS_PROXY.
   # Read at startup only: restart after changing it.
   require-proxy: false
   # Connection pooling has no global switch: it is enabled per api-key credential with

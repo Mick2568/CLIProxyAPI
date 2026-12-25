@@ -411,13 +411,22 @@ func ValidateProxySettings(cfg *config.Config) error {
 	return errors.Join(errs...)
 }
 
-func validateProviderRoutes(cfg *config.Config, report *CheckConfigReport) {
-	// Per-credential settings may stay empty: they fall back to requests.proxy-url.
-	errProxy := validateProxySetting(cfg.ProxyURL, cfg.RequireProxy)
+// ApplyProxySettings enforces require-proxy for the process before validating cfg.
+func ApplyProxySettings(cfg *config.Config) error {
+	proxyutil.SetRequireProxy(cfg.RequireProxy)
+	return ValidateProxySettings(cfg)
+}
+
+// validateGlobalProxy checks requests.proxy-url. Per-credential settings may stay
+// empty under require-proxy because they fall back to this one.
+func validateGlobalProxy(cfg *config.Config) error {
 	if cfg.RequireProxy && strings.TrimSpace(cfg.ProxyURL) == "" {
-		errProxy = proxyutil.ErrProxyRequired
+		return proxyutil.ErrProxyRequired
 	}
-	if errProxy != nil {
+	return validateProxySetting(cfg.ProxyURL, cfg.RequireProxy)
+}
+
+func validateProviderRoutes(cfg *config.Config, report *CheckConfigReport) {	if errProxy := validateGlobalProxy(cfg); errProxy != nil {
 		report.Errors = append(report.Errors, CheckConfigDiagnostic{
 			Stage:   "routing",
 			Code:    "invalid_proxy_url",

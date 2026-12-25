@@ -2,10 +2,12 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"path/filepath"
 	"testing"
 
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/config"
+	"github.com/router-for-me/CLIProxyAPI/v8/sdk/proxyutil"
 )
 
 func TestArgvEnablesBoolFlag(t *testing.T) {
@@ -230,11 +232,15 @@ func TestResolveManagementBaseURL(t *testing.T) {
 
 func TestLoadPluginBootstrapConfigDoesNotRewriteFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config.yaml")
-	raw := []byte("port: 8317\nmanagement:\n  secret-key: bootstrap-secret\n")
+	raw := []byte("port: 8317\nmanagement:\n  secret-key: bootstrap-secret\nrequests:\n  require-proxy: true\n")
 	if errCreate := config.CreateConfigFile(path, raw); errCreate != nil {
 		t.Fatal(errCreate)
 	}
+	t.Cleanup(func() { proxyutil.SetRequireProxy(false) })
 	cfg := loadPluginBootstrapConfig(path)
+	if _, _, errDirect := proxyutil.BuildHTTPTransport(""); !errors.Is(errDirect, proxyutil.ErrProxyRequired) {
+		t.Errorf("require-proxy is not enforced before plugins start: %v", errDirect)
+	}
 	if cfg.Port != 8317 || cfg.ServerID != "" {
 		t.Fatalf("plugin config port = %d, server ID = %q", cfg.Port, cfg.ServerID)
 	}

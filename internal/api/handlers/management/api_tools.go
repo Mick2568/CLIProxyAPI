@@ -953,20 +953,11 @@ func (h *Handler) apiCallTransport(auth *coreauth.Auth, requestProxyURL string) 
 		return proxyutil.Blocked{Cause: errUnusableProxy}
 	}
 
-	return directAPICallTransport()
+	return proxyutil.NewDirectTransport()
 }
 
 var errUnusableProxy = errors.New("no configured proxy-url is usable")
 
-func directAPICallTransport() http.RoundTripper {
-	transport, ok := http.DefaultTransport.(*http.Transport)
-	if !ok || transport == nil {
-		return &http.Transport{Proxy: nil}
-	}
-	clone := transport.Clone()
-	clone.Proxy = nil
-	return clone
-}
 
 type apiKeyConfigEntry interface {
 	GetAPIKey() string

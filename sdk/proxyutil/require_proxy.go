@@ -28,6 +28,9 @@ func init() {
 // setting keep connecting directly.
 func SetRequireProxy(required bool) { requireProxy.Store(required) }
 
+// ProxyRequired reports whether require-proxy is on, for traffic that cannot be proxied.
+func ProxyRequired() bool { return requireProxy.Load() }
+
 // ProxyFromEnvironment is http.ProxyFromEnvironment, except that it fails instead of
 // choosing a direct connection while require-proxy is on. Loopback stays reachable.
 func ProxyFromEnvironment(req *http.Request) (*url.URL, error) {

@@ -103,10 +103,14 @@ func cloneDefaultTransport() *http.Transport {
 	return &http.Transport{}
 }
 
-// NewDirectTransport returns a transport that bypasses environment proxies.
+// NewDirectTransport returns a transport that bypasses environment proxies. While
+// require-proxy is on it fails non-loopback requests instead.
 func NewDirectTransport() *http.Transport {
 	clone := cloneDefaultTransport()
 	clone.Proxy = nil
+	if requireProxy.Load() {
+		clone.Proxy = ProxyFromEnvironment
+	}
 	return clone
 }
 

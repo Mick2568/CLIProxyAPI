@@ -113,12 +113,7 @@ func BuildConfigChangeDetails(oldCfg, newCfg *config.Config) []string {
 	if oldCfg.MaxRetryInterval != newCfg.MaxRetryInterval {
 		changes = append(changes, fmt.Sprintf("max-retry-interval: %d -> %d", oldCfg.MaxRetryInterval, newCfg.MaxRetryInterval))
 	}
-	if oldCfg.ProxyURL != newCfg.ProxyURL {
-		changes = append(changes, fmt.Sprintf("proxy-url: %s -> %s", formatProxyURL(oldCfg.ProxyURL), formatProxyURL(newCfg.ProxyURL)))
-	}
-	if oldCfg.RequireProxy != newCfg.RequireProxy {
-		changes = append(changes, fmt.Sprintf("require-proxy: %t -> %t (restart required)", oldCfg.RequireProxy, newCfg.RequireProxy))
-	}
+	changes = append(changes, globalProxyChanges(oldCfg, newCfg)...)
 	if oldCfg.WebsocketAuth != newCfg.WebsocketAuth {
 		changes = append(changes, fmt.Sprintf("ws-auth: %t -> %t", oldCfg.WebsocketAuth, newCfg.WebsocketAuth))
 	}
@@ -938,4 +933,15 @@ func formatURL(raw string) string {
 		return host
 	}
 	return scheme + "://" + host
+}
+
+func globalProxyChanges(oldCfg, newCfg *config.Config) []string {
+	var changes []string
+	if oldCfg.ProxyURL != newCfg.ProxyURL {
+		changes = append(changes, fmt.Sprintf("proxy-url: %s -> %s", formatProxyURL(oldCfg.ProxyURL), formatProxyURL(newCfg.ProxyURL)))
+	}
+	if oldCfg.RequireProxy != newCfg.RequireProxy {
+		changes = append(changes, fmt.Sprintf("require-proxy: %t -> %t (restart required)", oldCfg.RequireProxy, newCfg.RequireProxy))
+	}
+	return changes
 }
