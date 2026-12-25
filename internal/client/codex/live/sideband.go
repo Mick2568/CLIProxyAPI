@@ -715,6 +715,8 @@ func newSidebandDialer(proxyURL string) *websocket.Dialer {
 	setting, errParse := proxyutil.Parse(proxyURL)
 	if errParse != nil {
 		log.Errorf("codex live sideband: %v", errParse)
+		dialer.Proxy = nil
+		dialer.NetDialContext = proxyutil.Blocked{Cause: errParse}.DialContext
 		return dialer
 	}
 	switch setting.Mode {
@@ -737,6 +739,8 @@ func newSidebandDialer(proxyURL string) *websocket.Dialer {
 		socksDialer, errSOCKS5 := xproxy.SOCKS5("tcp", setting.URL.Host, proxyAuth, xproxy.Direct)
 		if errSOCKS5 != nil {
 			log.Errorf("codex live sideband: create SOCKS5 dialer failed: %v", errSOCKS5)
+			dialer.Proxy = nil
+			dialer.NetDialContext = proxyutil.Blocked{Cause: errSOCKS5}.DialContext
 			return dialer
 		}
 		dialer.Proxy = nil

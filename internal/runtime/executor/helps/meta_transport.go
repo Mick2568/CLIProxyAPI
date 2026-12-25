@@ -423,8 +423,10 @@ func NewMetaHTTPClient(ctx context.Context, cfg *config.Config, auth *cliproxyau
 	if proxyURL := metaProxyURL(ctx, cfg, auth); proxyURL != "" {
 		if transport := metaProxiedHTTP11Transport(auth, secret, lane, proxyURL, cfg); transport != nil {
 			client.Transport = transport
-			return client
+		} else {
+			client.Transport = blockedProxyTransport(proxyURL)
 		}
+		return client
 	}
 
 	// Priority 3: Context-injected RoundTripper (e.g. tests or SDK embedders).

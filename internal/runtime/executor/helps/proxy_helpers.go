@@ -25,6 +25,9 @@ import (
 // 3. Use cfg.ProxyURL if auth proxy is not configured
 // 4. Use RoundTripper from context if none are configured
 //
+// An unusable proxy setting blocks the request; it never falls through to a
+// lower-priority transport.
+//
 // Parameters:
 //   - ctx: The context containing optional RoundTripper
 //   - cfg: The application configuration
@@ -47,10 +50,10 @@ func NewProxyAwareHTTPClient(ctx context.Context, cfg *config.Config, auth *clip
 	if proxyURL != "" {
 		if transport := pooledProxyTransport(proxyURL, cfg, auth); transport != nil {
 			httpClient.Transport = transport
-			return httpClient
+		} else {
+			httpClient.Transport = blockedProxyTransport(proxyURL)
 		}
-		// If proxy setup failed, log and fall through to context RoundTripper
-		log.Debugf("failed to setup proxy from URL: %s, falling back to context transport", proxyutil.Redact(proxyURL))
+		return httpClient
 	}
 
 	// Priority 3: Use RoundTripper from context (typically from RoundTripperFor)
@@ -606,9 +609,10 @@ func NewDevinHTTPClient(ctx context.Context, cfg *config.Config, auth *cliproxya
 	tr, err := devinTransportCache.Get(proxyURL, func() (*http.Transport, error) {
 		var base *http.Transport
 		if proxyURL != "" {
-			base = buildProxyTransport(proxyURL)
-		}
-		if base == nil {
+			if base = buildProxyTransport(proxyURL); base == nil {
+				return nil, fmt.Errorf("proxy setting produced no transport")
+			}
+		} else {
 			if dt, ok := http.DefaultTransport.(*http.Transport); ok {
 				base = dt.Clone()
 			} else {
@@ -619,6 +623,9 @@ func NewDevinHTTPClient(ctx context.Context, cfg *config.Config, auth *cliproxya
 		return base, nil
 	})
 	if err != nil || tr == nil {
+		if proxyURL != "" {
+			return &http.Client{Transport: blockedProxyTransport(proxyURL), Timeout: timeout}
+		}
 		tr = &http.Transport{DisableCompression: true}
 	}
 
@@ -652,6 +659,11 @@ func effectiveProxyURL(ctx context.Context, cfg *config.Config, auth *cliproxyau
 		return strings.TrimSpace(cfg.ProxyURL)
 	}
 	return ""
+}
+
+// blockedProxyTransport fails every request that was meant to use an unusable proxy setting.
+func blockedProxyTransport(proxyURL string) http.RoundTripper {
+	return proxyutil.Blocked{Cause: fmt.Errorf("invalid proxy-url %q", proxyutil.Redact(proxyURL))}
 }
 
 // buildProxyTransport creates an HTTP transport configured for the given proxy URL.

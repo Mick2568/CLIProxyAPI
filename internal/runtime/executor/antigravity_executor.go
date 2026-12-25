@@ -443,7 +443,7 @@ func antigravityProxiedHTTP11Transport(auth *cliproxyauth.Auth, proxyURL string,
 	})
 	if errGet != nil {
 		// The caller falls back to NewProxyAwareHTTPClient, which reports the failure
-		// and applies the context transport fallback.
+		// and blocks the request.
 		return nil
 	}
 	return transport
@@ -558,8 +558,7 @@ func newAntigravityHTTPClient(ctx context.Context, cfg *config.Config, auth *cli
 		if transport := antigravityProxiedHTTP11Transport(auth, proxyURL, cfg); transport != nil {
 			return &http.Client{Transport: transport, Timeout: timeout}
 		}
-		// Fall through so NewProxyAwareHTTPClient reports the failure and applies the
-		// context transport fallback, preserving the previous behavior.
+		// Fall through so NewProxyAwareHTTPClient reports the failure and blocks the request.
 	}
 
 	client := helps.NewProxyAwareHTTPClient(httptransport.WithoutDecorator(ctx), cfg, auth, timeout)

@@ -354,15 +354,6 @@ func validateRoutingAndRoutes(cfg *config.Config, report *CheckConfigReport) Che
 		})
 	}
 
-	if errProxy := validateProxySetting(cfg.ProxyURL); errProxy != nil {
-		report.Errors = append(report.Errors, CheckConfigDiagnostic{
-			Stage:   "routing",
-			Code:    "invalid_proxy_url",
-			Field:   "requests.proxy-url",
-			Message: errProxy.Error(),
-		})
-	}
-
 	validateProviderRoutes(cfg, report)
 
 	credsByProvider := map[string]int{}
@@ -407,7 +398,28 @@ func validateRoutingAndRoutes(cfg *config.Config, report *CheckConfigReport) Che
 	}
 }
 
+// ValidateProxySettings returns an error naming every malformed proxy-url in cfg.
+func ValidateProxySettings(cfg *config.Config) error {
+	var report CheckConfigReport
+	validateProviderRoutes(cfg, &report)
+	var errs []error
+	for _, diagnostic := range report.Errors {
+		if diagnostic.Code == "invalid_proxy_url" {
+			errs = append(errs, fmt.Errorf("%s: %s", diagnostic.Field, diagnostic.Message))
+		}
+	}
+	return errors.Join(errs...)
+}
+
 func validateProviderRoutes(cfg *config.Config, report *CheckConfigReport) {
+	if errProxy := validateProxySetting(cfg.ProxyURL); errProxy != nil {
+		report.Errors = append(report.Errors, CheckConfigDiagnostic{
+			Stage:   "routing",
+			Code:    "invalid_proxy_url",
+			Field:   "requests.proxy-url",
+			Message: errProxy.Error(),
+		})
+	}
 	checkRoute := func(prefix, baseURL, proxyURL string) {
 		if errBase := validateUpstreamBaseURL(baseURL); errBase != nil {
 			report.Errors = append(report.Errors, CheckConfigDiagnostic{

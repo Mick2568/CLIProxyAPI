@@ -916,7 +916,7 @@ func (h *Handler) apiCallTransport(auth *coreauth.Auth, requestProxyURL string) 
 		if transport := buildProxyTransport(proxyStr); transport != nil {
 			return transport
 		}
-		return directAPICallTransport()
+		return proxyutil.Blocked{Cause: errUnusableProxy}
 	}
 
 	var proxyCandidates []string
@@ -936,14 +936,27 @@ func (h *Handler) apiCallTransport(auth *coreauth.Auth, requestProxyURL string) 
 		}
 	}
 
+	malformed := false
 	for _, proxyStr := range proxyCandidates {
-		if transport := buildProxyTransport(proxyStr); transport != nil {
+		transport, mode, errBuild := proxyutil.BuildHTTPTransport(proxyStr)
+		if errBuild != nil {
+			log.WithError(errBuild).Debug("build proxy transport failed")
+			malformed = true
+			continue
+		}
+		// A malformed setting may fall back to another proxy, never to a direct connection.
+		if transport != nil && (!malformed || mode == proxyutil.ModeProxy) {
 			return transport
 		}
+	}
+	if malformed {
+		return proxyutil.Blocked{Cause: errUnusableProxy}
 	}
 
 	return directAPICallTransport()
 }
+
+var errUnusableProxy = errors.New("no configured proxy-url is usable")
 
 func directAPICallTransport() http.RoundTripper {
 	transport, ok := http.DefaultTransport.(*http.Transport)

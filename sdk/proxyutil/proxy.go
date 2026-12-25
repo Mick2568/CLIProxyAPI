@@ -106,6 +106,31 @@ func NewDirectTransport() *http.Transport {
 	return clone
 }
 
+// Blocked fails every request and dial with Cause. Callers install it when a
+// configured proxy is unusable, so traffic never falls back to a direct connection.
+// Failures are dial errors: nothing was sent, so callers may safely retry later.
+type Blocked struct{ Cause error }
+
+func (b Blocked) blockedError() error {
+	return &net.OpError{Op: "dial", Net: "proxy", Err: fmt.Errorf("proxy is misconfigured, connection blocked: %w", b.Cause)}
+}
+
+// RoundTrip implements http.RoundTripper.
+func (b Blocked) RoundTrip(req *http.Request) (*http.Response, error) {
+	if req != nil && req.Body != nil {
+		_ = req.Body.Close()
+	}
+	return nil, b.blockedError()
+}
+
+// Dial implements proxy.Dialer.
+func (b Blocked) Dial(string, string) (net.Conn, error) { return nil, b.blockedError() }
+
+// DialContext implements proxy.ContextDialer.
+func (b Blocked) DialContext(context.Context, string, string) (net.Conn, error) {
+	return nil, b.blockedError()
+}
+
 // socksForwardDialer dials the SOCKS5 proxy itself. It enables TCP keepalive
 // matching net/http.DefaultTransport without setting a fixed dial timeout,
 // relying on caller context deadlines and cancellation to bound dials:
